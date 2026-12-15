@@ -1,0 +1,7 @@
+{
+  "name": "BoycesMod",
+  "version_number": "0.7.0",
+  "website_url": "https://github.com/Lob3/Boyces-Mod",
+  "description": "Boyce's Mod adds Greninja, Shiny Haxorus, Dragonite, Rayquaza and Arceus, with two transformations and endless difficulty.",
+  "dependencies": ["bbepis-BepInExPack-5.4.2122"]
+}

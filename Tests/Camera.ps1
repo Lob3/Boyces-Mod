@@ -55,6 +55,13 @@ public class CameraRigController:TestObject{
  public void SetOverrideCam(object o,float t) { owner=o; }
 }
 public class CharacterBody:TestObject {
+ public static readonly List<CharacterBody> readOnlyInstancesList=new List<CharacterBody>();
+ public bool isPlayerControlled=true;
+ public BondPower power=new BondPower();
+ public T GetComponent<T>() where T:class=>power as T;
+ public readonly Dictionary<int,float> expires=new Dictionary<int,float>();
+ public void AddTimedBuff(int buff,float duration)=>expires[buff]=Time.time+duration;
+ public bool HasBuff(int buff)=>expires.TryGetValue(buff,out float end) && end>Time.time;
  public readonly object gameObject=new object();
  public class Identity:TestObject{ public Identity netId=>this; public uint Value; }
  public Identity networkIdentity = new Identity();
@@ -65,7 +72,7 @@ public class CharacterBody:TestObject {
  public CharacterBody healthComponent=>this;
 }
 public class TestTransform:TestObject {public TestTransform parent=>this; public Quaternion rotation=Quaternion.identity; public Vector3 position=Vector3.right*.30f;public Vector3 forward=Vector3.forward,localScale; public void SetPositionAndRotation(Vector3 p,Quaternion q){}}
-public class DrakeRig:TestObject { public Vector3 NinjaStarCenter=new Vector3(0,1.36f,-.3f),NinjaFace=Vector3.up*1.5f,AscentFace,AscentForward,AscentUp; public TestTransform mouth=new TestTransform(); public TestTransform transform=new TestTransform(); public Bounds CinematicBounds=new Bounds(Vector3.zero,Vector3.one*3f); }
+public class DrakeRig:TestObject { public void AlignBond(float elapsed){} public Vector3 NinjaStarCenter=new Vector3(0,1.36f,-.3f),NinjaFace=Vector3.up*1.5f,AscentFace,AscentForward,AscentUp; public TestTransform mouth=new TestTransform(); public TestTransform transform=new TestTransform(); public Bounds CinematicBounds=new Bounds(Vector3.zero,Vector3.one*3f); }
 public class MonoBehaviour:TestObject {
  public TestTransform transform=new TestTransform();
  public MonoBehaviour gameObject=>this;
@@ -74,6 +81,35 @@ public class MonoBehaviour:TestObject {
 public static class Time {public static float time; public static float deltaTime=1f/120;}
 public class EvolutionLight { public EvolutionLight(MonoBehaviour go){} public void Paint(float t){} public void Dispose(){}}
 public class BondWater { public BondWater(GameObject go){} public void Paint(float t,DrakeRig rig){} public void Dispose(){} }
+public class Stage:TestObject {
+ public static Stage instance;
+ public Stage gameObject=>this;
+ private object marker;
+ public T GetComponent<T>() where T:class=>marker as T;
+ public T AddComponent<T>() where T:new(){var added=new T();marker=added;return added;}
+}
+public static class SurvivorPack {public const int BondSpotlightBuff=1;}
+public static class RoR2Content {public static class Buffs {public const int HiddenInvincibility=2;}}
+public static class Run {public struct FixedTimeStamp {public static FixedTimeStamp now=>default;public float t=>Time.time;}}
+public static class NetworkServer {public static bool active;}
+public class NetworkWriter {public void Write(float value){}}
+public class NetworkReader {public float value; public float ReadSingle()=>value;}
+public class BondPower:TestObject {public bool Channeling,ready=true;public bool Begin(float offset)=>Channeling=ready;}
+public enum InterruptPriority {Death}
+public abstract class StormSkill {
+ public CharacterBody characterBody;
+ protected DrakeRig rig=new DrakeRig();
+ protected abstract string Move {get;}
+ protected abstract float Seconds {get;}
+ protected float duration,age,fixedAge;
+ public virtual void OnEnter(){}
+ public virtual void OnExit(){}
+ public virtual void OnSerialize(NetworkWriter writer){}
+ public virtual void OnDeserialize(NetworkReader reader){}
+ public abstract InterruptPriority GetMinimumInterruptPriority();
+ protected virtual void Tick(){}
+ public void TickAt(float age){fixedAge=age;Tick();}
+}
 public class GUIStyle{}
 public static class MegaEvolution { public const float Reveal=2.65f, Length=4.5f; }
 public static class CameraMath {
@@ -102,6 +138,7 @@ function Get-ShotSource([string]$source,[string]$name) {
 }
 $middle = Get-ShotSource $base 'MegaShot'
 $ascent = Get-ShotSource $ascent 'AscentShot'
+$ascent += 'public void StepForTest() => Update();'
 $suffix=@"
     public void StepForTest() => Update();
     public static void Verify()
@@ -234,7 +271,7 @@ $bond += Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'BondCameraHarne
 $water = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../Source/BondWater.cs')
 $clock = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../Source/BattleBond.cs')
 $bond += $water.Substring($water.IndexOf('internal sealed class BondGeometry')).Split('internal sealed class BondWater')[0]
-$bond += $clock.Substring($clock.IndexOf('internal sealed class BondClock')).Split('public sealed class BattleBond')[0]
+$bond += $clock.Substring($clock.IndexOf('internal sealed class BondClock')).Split('public sealed class BondSkillDef')[0]
 Add-Type -TypeDefinition ($prefix+$middle+$suffix+$ascent+$ascentHarness+$bond+$balance.Replace('using System;','')) -ReferencedAssemblies $refs
 [MegaShot]::Verify()
 [AscentShot]::Verify()

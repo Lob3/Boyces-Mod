@@ -24,7 +24,6 @@ namespace SkyTrio
         {
             public Vector3 velocity;
             public bool isSprinting;
-            public Motor characterMotor => this;
             public static implicit operator bool(Motor m) => m != null;
         }
         private sealed class SkinData
@@ -39,6 +38,8 @@ namespace SkyTrio
         private bool flying = true, evolved;
         private float phase, speed, travelSpeed, pitch = 0, yaw = 0, bank = 0, castAge = 0, duration = 5.15f;
         private Motor body = new Motor();
+        private void Serpent(float u, float dt) =>
+            Serpent(u, dt, transform.InverseTransformDirection(body.velocity));
         private string move;
         private Transform transform = new Transform(), normal = new Transform(), mega = new Transform();
         private Transform[] bones;

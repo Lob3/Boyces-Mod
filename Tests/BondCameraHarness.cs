@@ -1,3 +1,122 @@
+    private static BattleBond Cast(CharacterBody caster,float age=0)
+    {
+        var cast=new BattleBond {characterBody=caster};
+        cast.OnDeserialize(new NetworkReader {value=Time.time-age});
+        cast.OnEnter();
+        return cast;
+    }
+
+    private static void CheckStage()
+    {
+        CameraRigController.readOnlyInstancesList.Clear();
+        Time.time=20;
+        Stage.instance=new Stage();
+        NetworkServer.active=true;
+        var owner=Add(10);
+        var friend=Add(20);
+        var caster=owner.targetBody;
+        var teammate=friend.targetBody;
+        var dead=new CharacterBody {alive=false};
+        var enemy=new CharacterBody {isPlayerControlled=false};
+        var bodies=CharacterBody.readOnlyInstancesList;
+        bodies.AddRange(new[]{caster,teammate,dead,enemy});
+        const int marker=SurvivorPack.BondSpotlightBuff, cover=RoR2Content.Buffs.HiddenInvincibility;
+        caster.power.ready=false;
+        Cast(caster).OnExit();
+        caster.power.ready=true;
+        Cast(caster,4f).OnExit();
+        Check(!Stage.instance.GetComponent<BondShown>() && !SharedPlaying,"rejected or expired activation consumed stage");
+        var first=Cast(caster,.45f);
+        var shot=owner.owner as BondShot;
+        Check(shot && SharedPlaying && friend.owner==shot && caster.HasBuff(marker),"first cast shared");
+        Check(caster.HasBuff(cover) && teammate.HasBuff(cover) && !enemy.HasBuff(cover) && !dead.HasBuff(cover),
+            "only living players protected");
+        float deadline=teammate.expires[cover];
+        dead.alive=true;
+        Time.time+=.4f;
+        first.TickAt(.85f);
+        Check(Math.Abs(dead.expires[cover]-deadline)<.001f && deadline==teammate.expires[cover] &&
+            Math.Abs(deadline-23.5f)<.001f,"revives share adjusted deadline");
+        var second=Cast(teammate);
+        Check(!teammate.HasBuff(marker) && friend.owner==shot,"second simultaneous user replaced first");
+        second.OnExit();
+        first.OnExit();
+        Check(!SharedPlaying && !caster.power.Channeling && owner.owner==null && friend.owner==null,"exit release");
+
+        Time.time+=100;
+        owner.targetBody=new CharacterBody();
+        var again=Cast(owner.targetBody);
+        Check(owner.owner!=null && friend.owner==null && !SharedPlaying && !teammate.HasBuff(cover),
+            "respawn or second cast reopened team shot");
+        again.OnExit();
+        Stage.instance=new Stage();
+        Application.isBatchMode=true;
+        var next=Cast(teammate);
+        Check(teammate.HasBuff(marker) && !SharedPlaying && caster.HasBuff(cover),"headless server did not reset per stage");
+        next.OnExit();
+        Application.isBatchMode=false;
+        NetworkServer.active=false;
+        bodies.Clear();
+    }
+
+    private static void CheckReplication()
+    {
+        CameraRigController.readOnlyInstancesList.Clear();
+        var local=Add(5);
+        var remote=Add(20);
+        var other=Add(30);
+        var busy=Add(50);
+        object foreign=busy.owner=new object();
+        var subject=local.targetBody;
+        other.localUserViewer.cachedBodyObject=other.targetBody.gameObject;
+        var ascent=AscentShot.Begin(other.targetBody,subject,0);
+        var coCaster=Cast(remote.targetBody);
+        var competing=(BondShot)remote.owner;
+        var cast=Cast(subject);
+        var shot=(BondShot)local.owner;
+        Check(shot && !SharedPlaying && remote.owner==competing && other.owner==ascent,"immediate local shot");
+
+        // The stage-winning buff reaches this peer after both skill states.
+        Time.time+=.3f;
+        subject.AddTimedBuff(SurvivorPack.BondSpotlightBuff,2);
+        shot.LateUpdate();
+        competing.LateUpdate();
+        ascent.StepForTest();
+        shot.LateUpdate();
+        Check(SharedPlaying && local.owner==shot && remote.owner==shot && other.owner==shot && busy.owner==foreign,
+            "late marker must displace private Bond and Ascent only");
+        Check(!shot.IsHudAllowed(remote) && !shot.IsUserLookAllowed(remote) && !shot.IsUserControlAllowed(remote)
+            && shot.IsUserControlAllowed(busy),"shared input ownership");
+        Check(!AscentShot.Begin(other.targetBody,subject,0),"Ascent interrupted the shared shot");
+        var before=new CameraState {position=Vector3.one*100,fov=61};
+        var pose=before;
+        shot.GetCameraState(remote,ref pose);
+        Check(pose.position.sqrMagnitude<45 && pose.fov<50,"remote viewport failed to frame caster");
+        var joiner=Add(2);
+        Time.time+=2.1f;
+        shot.LateUpdate();
+        Check(joiner.owner==shot && remote.owner==shot && SharedPlaying,"late viewer or early buff expiry");
+        coCaster.OnExit();
+        Check(remote.owner==shot,"competing cast cleared active shot");
+        Time.time+=1.21f;
+        shot.LateUpdate();
+        Check(!SharedPlaying && remote.owner==null && joiner.owner==null && other.owner==null &&
+            remote.currentCameraState.position==before.position && remote.currentCameraState.fov==before.fov &&
+            busy.owner==foreign && shot.IsUserControlAllowed(remote),"shared release, camera or duration");
+        cast.OnExit();
+
+        // A peer with no local caster view receives the buff first.
+        var distant=new CharacterBody();
+        distant.AddTimedBuff(SurvivorPack.BondSpotlightBuff,3.6f);
+        var peer=Cast(distant,.2f);
+        var shared=(BondShot)remote.owner;
+        Check(shared && shared.body==distant && SharedPlaying,"buff before state on remote client");
+        distant.alive=false;
+        shared.LateUpdate();
+        Check(remote.owner==null && local.owner==null && !SharedPlaying,"shared death restoration");
+        peer.OnExit();
+    }
+
     public static void Verify()
     {
         CameraRigController.readOnlyInstancesList.Clear();
@@ -80,6 +199,8 @@
         personal.Close();
         Check(owner.owner==shared,"Bond release cannot end a shared evolution");
         shared.Close();
-        Console.WriteLine("PASS Battle Bond camera, interruption, viewport isolation and 433 water frames. Peak vertices "+peak);
+        CheckStage();
+        CheckReplication();
+        Console.WriteLine("PASS Battle Bond stage reset, remote cameras, control, protection, interrupts and 433 water frames. Peak vertices "+peak);
     }
 }

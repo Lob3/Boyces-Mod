@@ -5,11 +5,13 @@ using UnityEngine.Rendering;
 
 namespace SkyTrio
 {
-    // The replicated skill creates the same water on each client. Only a
-    // viewport already following this body gets the close-up and letterbox.
+    // The caster starts immediately. The server's stage-opening marker expands
+    // that same shot to other viewers without restarting the transformation.
     [DefaultExecutionOrder(350)]
     public sealed class BondShot : MonoBehaviour, ICameraStateProvider
     {
+        private static BondShot spotlight;
+        internal static bool SharedPlaying => spotlight && !spotlight.closed;
         private readonly Dictionary<CameraRigController,CameraState> cameras =
             new Dictionary<CameraRigController,CameraState>();
         private CharacterBody body;
@@ -35,18 +37,37 @@ namespace SkyTrio
             go.transform.position = caster.footPosition;
             go.transform.rotation = Quaternion.LookRotation(shot.forward);
             shot.water = new BondWater(go);
-            if (MegaShot.EvolutionPlaying) return shot;
-            foreach (var c in CameraRigController.readOnlyInstancesList)
-            {
-                if (!c || c.targetBody!=caster || !c.isActiveAndEnabled || !c.sceneCam ||
-                    c.cameraMode==null || c.hasOverride || c.isCutscene || c.doNotOverrideCameraState) continue;
-                shot.cameras.Add(c,c.currentCameraState);
-                c.SetOverrideCam(shot,0);
-            }
+            shot.UpdateAudience(true);
             return shot;
         }
 
-        private void Release()
+        private void UpdateAudience(bool firstFrame)
+        {
+            // Skill and buff replication can arrive in either order. Latch the
+            // marker until this shot ends, even if the buff expires a tick early.
+            bool canJoin = Elapsed < BondClock.Length-.25f;
+            if (!SharedPlaying && canJoin && body.HasBuff(SurvivorPack.BondSpotlightBuff))
+                spotlight = this;
+            bool shared = spotlight == this;
+            if (MegaShot.EvolutionPlaying || (SharedPlaying && !shared))
+            {
+                if (cameras.Count != 0) ReleaseCameras();
+                return;
+            }
+            // Pick up late viewers and cameras released by private shots.
+            if (!firstFrame && (!shared || !canJoin)) return;
+            foreach (var c in CameraRigController.readOnlyInstancesList)
+            {
+                if (!c || !c.isActiveAndEnabled || !c.sceneCam || c.cameraMode==null || c.hasOverride ||
+                    c.isCutscene || c.doNotOverrideCameraState || cameras.ContainsKey(c) ||
+                    (!shared && c.targetBody!=body) ||
+                    (c.localUserViewer==null && !c.viewer && !c.targetBody)) continue;
+                cameras.Add(c,c.currentCameraState);
+                c.SetOverrideCam(this,0);
+            }
+        }
+
+        private void ReleaseCameras()
         {
             foreach (var pair in cameras)
             {
@@ -56,6 +77,12 @@ namespace SkyTrio
                 c.SetOverrideCam(null,0);
             }
             cameras.Clear();
+        }
+
+        private void Release()
+        {
+            if (spotlight == this) spotlight = null;
+            ReleaseCameras();
         }
 
         internal void Close()
@@ -76,9 +103,7 @@ namespace SkyTrio
             if (closed) return;
             if (!body || !body.isActiveAndEnabled || !body.healthComponent || !body.healthComponent.alive ||
                 Elapsed>=BondClock.Length) { Close(); return; }
-            // Yield the viewport to the team reveal while the water and
-            // transformation continue on their own clock in the world.
-            if (cameras.Count!=0 && MegaShot.EvolutionPlaying) Release();
+            UpdateAudience(false);
             transform.position = body.footPosition;
             water.Paint(Elapsed,rig);
         }
@@ -128,11 +153,13 @@ namespace SkyTrio
             offset=Quaternion.Euler(0,angle,0)*front*reach+Vector3.up*rise;
         }
 
+        private bool Controls(CameraRigController c) =>
+            !closed && c && c.IsOverrideCam(this) && cameras.ContainsKey(c) && (spotlight==this || c.targetBody==body);
+
         public void GetCameraState(CameraRigController c,ref CameraState state)
         {
-            if (closed || !body || !cameras.ContainsKey(c)) return;
+            if (!body || !Controls(c)) return;
             if (c.cameraMode!=null && !c.doNotOverrideCameraState) cameras[c]=state;
-            if (c.targetBody!=body) return;
             var foot=body.footPosition;
             var face=rig ? rig.NinjaFace : foot+Vector3.up;
             var hub=rig ? rig.NinjaStarCenter : foot+Vector3.up*1.4f-forward*.3f;
@@ -147,9 +174,9 @@ namespace SkyTrio
             state.fov=Mathf.Min(90,fov+38*(1-room/reach));
         }
 
-        public bool IsUserLookAllowed(CameraRigController c) => closed || c.targetBody!=body;
-        public bool IsUserControlAllowed(CameraRigController c) => closed || c.targetBody!=body;
-        public bool IsHudAllowed(CameraRigController c) => closed || c.targetBody!=body;
+        public bool IsUserLookAllowed(CameraRigController c) => !Controls(c);
+        public bool IsUserControlAllowed(CameraRigController c) => !Controls(c);
+        public bool IsHudAllowed(CameraRigController c) => !Controls(c);
 
         private void OnGUI()
         {
@@ -161,7 +188,7 @@ namespace SkyTrio
             foreach (var pair in cameras)
             {
                 var c=pair.Key;
-                if (!c || !c.IsOverrideCam(this) || c.targetBody!=body || !c.sceneCam) continue;
+                if (!Controls(c) || !c.sceneCam) continue;
                 var rect=c.sceneCam.pixelRect;
                 float y=Screen.height-rect.yMax, h=rect.height*.063f*bars;
                 GUI.color=new Color(.006f,.014f,.03f,.98f);

@@ -25,7 +25,7 @@ namespace SkyTrio
             ["SKY_DOUBLETEAM"] = "Double Team",
             ["SKY_DOUBLETEAM_DESC"] = "Gain <style=cIsUtility>50% movement speed</style> for up to <style=cIsUtility>7s</style> while your 10 clones draw enemy fire. They match your speed and throw Water Shurikens for <style=cIsDamage>10% of your normal throw</style>.",
             ["SKY_BOND"] = "Battle Bond",
-            ["SKY_BOND_DESC"] = "Transform inside a protective whirlpool. Become <style=cIsUtility>Ash-Greninja</style> for <style=cIsUtility>60s</style>. Gain two Super Water Shuriken throws. The <style=cIsUtility>30s</style> cooldown starts when the form ends.",
+            ["SKY_BOND_DESC"] = "The first transformation each stage plays for the whole team and protects everyone during the cutscene. Become <style=cIsUtility>Ash-Greninja</style> for <style=cIsUtility>60s</style> with two Super Water Shuriken throws. The <style=cIsUtility>30s</style> cooldown starts when the form ends.",
             ["SKY_SUPERWATERSHURIKEN"] = "Super Water Shuriken",
             ["SKY_SUPERWATERSHURIKEN_DESC"] = "Pull the shuriken from your back and throw it for <style=cIsDamage>2,400% damage</style> within <style=cIsUtility>12 m</style>. Two throws per transformation.",
             ["SKY_HAXORUS_NAME"] = "Shiny Haxorus",

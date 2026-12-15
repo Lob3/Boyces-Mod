@@ -17,7 +17,7 @@ using UnityEngine.Networking;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyVersion("0.7.1.0")]
 namespace SkyTrio
 {
 #if SKYTRIO_LOCAL
@@ -30,7 +30,7 @@ namespace SkyTrio
         // Keep the existing network and content identifiers across the rename.
         public const string DisplayName = "Boyce's Mod";
         public const string Id = "uk.boyce.ror2.skytrio";
-        public const string Version = "0.7.0";
+        public const string Version = "0.7.1";
 
         private void Awake()
         {
@@ -74,7 +74,7 @@ namespace SkyTrio
         public string identifier => Plugin.Id;
         private readonly ContentPack content = new ContentPack();
         private string current;
-        internal static BuffDef FlightIcon, MegaBuff, PlateBuff, SpiritBuff, DanceBuff, BondBuff, DoubleBuff, AgilityBuff, FlipBuff;
+        internal static BuffDef FlightIcon, MegaBuff, PlateBuff, SpiritBuff, DanceBuff, BondBuff, DoubleBuff, AgilityBuff, FlipBuff, BondSpotlightBuff;
         internal static SkillDef Super;
         private static GameObject vault;
         private readonly List<SkillDef> definitions = new List<SkillDef>();
@@ -176,6 +176,9 @@ namespace SkyTrio
             FlipBuff = Buff("AerialAce");
             FlipBuff.name = "SkyTrioSecondJump";
             FlipBuff.isHidden = true;
+            BondSpotlightBuff = Buff("Bond");
+            BondSpotlightBuff.name = "SkyTrioBondSpotlight";
+            BondSpotlightBuff.isHidden = true;
             var list = new[] {
                 Create(donor, template, "Dragonite", "b620e465fd064dd39244d12ace476d14", new Color32(255,175,74,255), 31f),
                 Create(donor, template, "Rayquaza", "8cf959e9d60f483f9dca87cc5d4c38de", new Color32(69,236,168,255), 32f),
@@ -191,7 +194,7 @@ namespace SkyTrio
                 typeof(BattleBond), typeof(SuperWaterShuriken), typeof(DecoyShuriken), typeof(NinjaMain) });
             content.skillDefs.Add(definitions.ToArray());
             content.skillFamilies.Add(families.ToArray());
-            content.buffDefs.Add(new[] { FlightIcon, MegaBuff, PlateBuff, SpiritBuff, DanceBuff, BondBuff, DoubleBuff, AgilityBuff, FlipBuff });
+            content.buffDefs.Add(new[] { FlightIcon, MegaBuff, PlateBuff, SpiritBuff, DanceBuff, BondBuff, DoubleBuff, AgilityBuff, FlipBuff, BondSpotlightBuff });
             content.bodyPrefabs.Add(list.Select(x => x.bodyPrefab).ToArray());
             var ninja = list.Single(x => x.cachedName == "SkyTrioGreninja");
             content.bodyPrefabs.Add(new[] { DoubleTeam.MakeClone(ninja.bodyPrefab, vault.transform) });

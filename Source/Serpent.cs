@@ -467,7 +467,7 @@ namespace SkyTrio
             }
         }
 
-        private void Serpent(float u, float dt)
+        private void Serpent(float u, float dt, Vector3 velocity)
         {
             if (spine == null || spine.skin != data) spine = new SerpentSpine(data, evolved);
             var form = evolved ? mega : normal;
@@ -519,8 +519,6 @@ namespace SkyTrio
                 *(1-Mathf.SmoothStep(0,1,(time-3.16f)/.86f));
             float crown = Mathf.SmoothStep(0,1,(time-3.13f)/.8f)*pose;
 
-            Vector3 velocity = body && body.characterMotor
-                ? transform.InverseTransformDirection(body.characterMotor.velocity) : Vector3.zero;
             float incline = flying ? -Mathf.Asin(Mathf.Clamp(velocity.y/Mathf.Max(velocity.magnitude,1),-1,1))*Mathf.Rad2Deg : 0;
             climb = Mathf.Lerp(climb,incline,1-Mathf.Exp(-12*dt));
             float tilt = climb*open*.90f*(1-portrait);

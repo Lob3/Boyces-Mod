@@ -31,7 +31,7 @@ namespace SkyTrio
 
         internal static AscentShot Begin(CharacterBody caster, CharacterBody target, float elapsed)
         {
-            if (!caster || !target || Application.isBatchMode || MegaShot.EvolutionPlaying ||
+            if (!caster || !target || Application.isBatchMode || MegaShot.EvolutionPlaying || BondShot.SharedPlaying ||
                 SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || elapsed >= Balance.AscentLength) return null;
             AscentShot shot = null;
             foreach (var c in CameraRigController.readOnlyInstancesList)
@@ -97,7 +97,7 @@ namespace SkyTrio
         private void Update()
         {
             if (!body || !body.isActiveAndEnabled || !body.healthComponent ||
-                !body.healthComponent.alive || Elapsed >= Balance.AscentLength || MegaShot.EvolutionPlaying)
+                !body.healthComponent.alive || Elapsed >= Balance.AscentLength || MegaShot.EvolutionPlaying || BondShot.SharedPlaying)
             {
                 Close();
                 return;

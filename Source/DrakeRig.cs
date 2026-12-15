@@ -166,7 +166,11 @@ namespace SkyTrio
         private void LateUpdate()
         {
             if (data == null || !normal) return;
-            if (model && model.body) body = model.body;
+            if (model && model.body && model.body != body)
+            {
+                body = model.body;
+                sampled = false;
+            }
             if (body) transform.position = body.footPosition;
             if (body && mega)
             {
@@ -180,7 +184,7 @@ namespace SkyTrio
                 receivedFlip = flip;
             }
             var motor = body ? body.characterMotor : null;
-            var v = motor ? transform.InverseTransformDirection(motor.velocity) : Vector3.zero;
+            var v = transform.InverseTransformDirection(PoseVelocity());
             var aim = body && body.inputBank ? transform.InverseTransformDirection(body.inputBank.aimDirection) : Vector3.forward;
             float dt = Time.deltaTime, blend = 1f - Mathf.Exp(-14f * dt);
             pitch = Mathf.Lerp(pitch, Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(aim.y,-1,1))*Mathf.Rad2Deg,-52,52),blend);
@@ -201,7 +205,7 @@ namespace SkyTrio
             else if (species == "Greninja") Ninja(u,dt,v);
             else if (species == "Haxorus") AxeJaw(u,dt,v,transform.eulerAngles.y);
             else if (species == "Arceus") Deity(u, body && body.isSprinting, ArceusSpirit.Down(body));
-            else Serpent(u, dt);
+            else Serpent(u, dt, v);
         }
     }
 }

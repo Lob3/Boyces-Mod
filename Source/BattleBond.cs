@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EntityStates;
 using RoR2;
 using RoR2.Skills;
@@ -41,6 +42,10 @@ namespace SkyTrio
         }
     }
 
+    // Server-only marker. A new stage starts clean even on a loop. Replacing a
+    // player body or disconnecting the first caster must not reopen the shot.
+    internal sealed class BondShown : MonoBehaviour { }
+
     public sealed class BattleBond : StormSkill
     {
         protected override string Move => "Bond";
@@ -48,6 +53,8 @@ namespace SkyTrio
         private float stamp = -1;
         private BondPower power;
         private BondShot shot;
+        private HashSet<CharacterBody> protectedViewers;
+        private float nextCheck;
         public override InterruptPriority GetMinimumInterruptPriority() => InterruptPriority.Death;
 
         public override void OnSerialize(NetworkWriter writer)
@@ -79,8 +86,39 @@ namespace SkyTrio
             }
             if (rig) rig.AlignBond(offset);
             if (NetworkServer.active && offset < Seconds)
+            {
                 characterBody.AddTimedBuff(RoR2Content.Buffs.HiddenInvincibility,Seconds-offset+.18f);
+                // Only the server chooses the winner if two Greninjas transform
+                // together. The replicated marker follows the winning body.
+                var stage = Stage.instance;
+                if (characterBody.isPlayerControlled && stage && !stage.GetComponent<BondShown>())
+                {
+                    stage.gameObject.AddComponent<BondShown>();
+                    characterBody.AddTimedBuff(SurvivorPack.BondSpotlightBuff,Seconds-offset);
+                    protectedViewers = new HashSet<CharacterBody>();
+                    ProtectViewers();
+                }
+            }
             shot = BondShot.Begin(characterBody,rig,offset);
+        }
+
+        protected override void Tick()
+        {
+            if (protectedViewers != null && NetworkServer.active && fixedAge >= nextCheck && fixedAge < Seconds)
+                ProtectViewers();
+        }
+
+        private void ProtectViewers()
+        {
+            // The world keeps running while the team cannot steer. Include
+            // revives and new arrivals without repeatedly extending protection.
+            nextCheck = fixedAge + .15f;
+            foreach (var viewer in CharacterBody.readOnlyInstancesList)
+            {
+                if (!viewer || viewer == characterBody || !viewer.isPlayerControlled ||
+                    !viewer.healthComponent || !viewer.healthComponent.alive || !protectedViewers.Add(viewer)) continue;
+                viewer.AddTimedBuff(RoR2Content.Buffs.HiddenInvincibility,Seconds-fixedAge+.35f);
+            }
         }
 
         public override void OnExit()

@@ -1,6 +1,6 @@
-# Building Boyce's Mod 0.7.0
+# Building Boyce's Mod 0.7.1
 
-The **BoycesMod-0.7.0.zip** file is for players. The source package contains all seven baked skins and every runtime image. Rebuilding the plugin requires no Unity Editor or raw model files.
+The **BoycesMod-0.7.1.zip** file is the standalone mod. [Windows setup](Installer/README.md) describes building and testing the co-op installer. The source package contains all seven baked skins and every runtime image. Rebuilding the plugin requires no Unity Editor or raw model files.
 
 ## Compile on Windows
 
@@ -18,6 +18,7 @@ pwsh -NoProfile -File ./Tests/DoubleTeam.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/Water.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/NinjaMain.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/NinjaRig.ps1 -GameDir $game
+pwsh -NoProfile -File ./Tests/RemoteMotion.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/Agility.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/DragonRig.ps1 -GameDir $game
 pwsh -NoProfile -File ./Tests/Endless.ps1
@@ -52,13 +53,15 @@ The BepInEx display name is **Boyce's Mod**. The assembly and package use `Boyce
 
 ## Code map
 
+- `Source/RemoteMotion.cs` samples replicated body positions over three physics steps. The renderer converts that velocity to model space after applying the current facing. Player-controlled bodies and server-controlled clones on their owning machine use the motor directly. The RemoteMotion suite exercises the sampler and render dispatch with a stationary remote motor at four display rates.
+
 - `Source/Plugin.cs` registers five independent survivor bodies and one decoy body, their lobbies, loadouts, status icons and replicated states. The bodies retain the stock survivor controller. Selection displays and gameplay models share the same renderer paths.
 - `Source/SkinData.cs` reads embedded SKY1 data. `Source/DrakeRig.cs` builds weighted skinned meshes and plays clips or procedural joint motion. The inactive alternate form is ready before the reveal. `Source/Serpent.cs` bends both serpents along their spines and the six Mega streamers. `Source/Gallop.cs` solves the four legs against the moving torso.
 - `Source/Balance.cs`, `Source/Skills.cs` and `Source/FlightMain.cs` cover damage, flight and shared attacks. Edit the descriptions in `Source/TextBank.cs` when tuning.
 - `Source/Rayquaza.cs` selects an enemy, replicates the lock and clock, and steers the motor through the rise, dive and fly-by. The reticle and dive use one hurtbox. The pass checks relative movement and physical contact with the selected victim, then steers up to 48 m beyond it. Server damage waits until the pan ends and requires a valid crossing and a living target. The landing listener covers one descent. `Source/AscentMarker.cs` previews the target and `Source/AscentShot.cs` directs the caster's camera and removes post-camera shake during the climb. `Tests/Camera.ps1` checks mismatched 50 Hz motor and 144 Hz display updates. `Tests/Ascent.ps1` checks 30, 50, 60, 72 and 120 Hz.
 - `Source/RayquazaLight.cs` builds the charge, orb, shower, dive and impact paths. `Tests/RayLight.ps1` verifies the rendered strokes and `Tests/Meteor.ps1` checks target selection, timing and server damage.
 - `Source/MegaEvolution.cs` shares the start time via the networked skill state. Each client runs a local camera provider and draws the effect. The server owns the transformation and viewer protection.
-- `Source/BattleBond.cs` synchronises the transformation clock and Special slot. `Source/BondShot.cs` directs the close-up for cameras following the caster. The water spiral reveals Ash-Greninja at 2.35 seconds. The 60-second playable form begins at 3.6 seconds, with two throws and a 30-second cooldown after reversion.
+- `Source/BattleBond.cs` marks the stage on the server when a player first transforms, protects the team and signals the winning caster through a hidden buff. `Source/BondShot.cs` shares that shot across peers even when the buff and skill arrive out of order. Later casts only direct cameras following the caster. Ash-Greninja appears at 2.35 seconds. The 60-second playable form begins at 3.6 seconds, with two throws and a 30-second cooldown after reversion.
 - `Source/NinjaMain.cs` triggers a forward flip on jump two of three. `Source/NinjaRig.cs` animates both skins. `Source/WaterShuriken.cs` handles projectile travel and server damage. `Source/NinjaTransfer.cs` lifts the posed back mesh into the throw and regrows it after release. `Source/TorrentFX.cs` draws the spinning water and splash.
 - `Source/DoubleTeam.cs` staggers ten decoys by 75 ms and restores monster targets when the shared seven-second window ends or all ten fall. `Source/DecoyShuriken.cs` selects targets on the server. Each hit credits the caster with 10% of primary damage and a 0.1 proc coefficient.
 - `Source/DragonRig.cs` blends ground and flight clips, including an upright idle hover. `Source/Agility.cs` handles the dash and timed boost. Its separate 1.12× multiplier applies only while Dragonite sprints in flight.
@@ -101,5 +104,5 @@ The model converter expects these specific skeletons. SKY1 stores parent-first j
 6. With Haxorus, check grounded movement, repeated Tail swings, Pulse steering, the 12-second Dance buff and Outrage target changes. Test sloped terrain, distant targets, walls, a remote client and the post-frenzy cooldown.
 7. In Classic, check HAHAHAHA at level 25, Endless 1 at 28 and Endless 25 at 100. Compare the level and tier across two peers before and after a stage change. Check a living enemy and a fresh spawn past 99. In Simulacrum check the wave display and objectives remain visible. Start a fresh run and confirm the normal bar returns.
 8. Play Greninja on both host and client. Check sideways steps, diagonals, backward movement and direction reversals with and without Double Team. Check three jumps, a front flip only on jump two, extra item jumps and both secondary choices. Confirm ten clones arrive 75 ms apart, match sprint and movement bonuses, draw enemy fire and throw at one tenth of normal damage. Verify that targeting resumes seven seconds after the first arrival or sooner if all ten fall.
-9. Check caster protection during Battle Bond, the rear view of the growing back shuriken, the handoff to the Ash mesh at 2.35 seconds and camera restoration at 3.6 seconds. Confirm 60 full seconds of play, two throws from the back mesh and a 30-second cooldown starting on reversion. Repeat near a stage transition.
+9. On both PCs watch the other survivor sprint, strafe, stop, jump and fly. Compare the host and client with Double Team clones. Trigger the first Battle Bond on the client. Verify protection, the back shuriken, the handoff at 2.35 seconds and camera restoration at 3.6 seconds on both PCs. Trigger a second Bond on the same stage and check only the caster’s view cuts. Check the team shot resets on the next stage. Confirm 60 full seconds of play, two throws and a 30-second cooldown starting on reversion.
 10. Try Dragonite’s Shift while stationary, strafing, sprinting, hovering, climbing and near a wall. Check the short dash, six-second boost and upright hover. Compare ground and flying sprint speeds under the same buffs. Only the flying sprint gets the extra 12%. Watch the feet during grounded swipes and test Thunder Punch against a close enemy.

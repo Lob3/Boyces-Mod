@@ -2,26 +2,36 @@
 
 Play as Greninja, Shiny Haxorus, Dragonite, Rayquaza or Arceus. Transform into Ash-Greninja or Mega Rayquaza during a run.
 
-**[Download BoycesMod-0.7.0.zip](https://github.com/Lob3/Boyces-Mod/releases/download/v0.7.0/BoycesMod-0.7.0.zip)** · [Release notes](https://github.com/Lob3/Boyces-Mod/releases/tag/v0.7.0) · [Controls](#controls) · [Multiplayer](#multiplayer)
+**[Download the Windows installer · All 7 mods](https://github.com/Lob3/Boyces-Mod/releases/download/v0.7.1/BoycesMod-0.7.1-Setup.exe)** · [Update an existing profile](#update-an-existing-profile) · [Controls](#controls) · [Release notes](https://github.com/Lob3/Boyces-Mod/releases/tag/v0.7.1)
 
 ## Install on Windows
 
-You need a copy of **Risk of Rain 2** and **BepInExPack**. The mod includes all seven models, the animations and the sound effects.
+For Steam players with [r2modman](https://thunderstore.io/c/riskofrain2/p/ebkr/r2modman/). Choose one installation method. Everyone in the lobby should use the same versions.
 
-1. Close the game. In your mod manager, select **Risk of Rain 2** and create a separate profile. Install **BepInExPack** by **bbepis** in that profile. The package lists version `5.4.2122`.
-2. Download **BoycesMod-0.7.0.zip** from the release assets. Leave it zipped. GitHub’s **Source code** downloads are for building the mod.
-3. In the same profile, choose **Import local mod** and select the ZIP. If you previously installed **Sky Trio**, disable its old version first. Keep just one copy of the mod enabled.
-4. Choose **Start modded**. Open survivor select and look for the five new portraits. You can change Greninja’s right-click or Dragonite’s Special in **Loadout**.
+1. Finish your run, close Risk of Rain 2 and quit r2modman.
+2. Download and open [BoycesMod-0.7.1-Setup.exe](https://github.com/Lob3/Boyces-Mod/releases/download/v0.7.1/BoycesMod-0.7.1-Setup.exe). It installs all seven mods offline in a new profile and leaves your old profiles intact.
+3. Open r2modman and select **Risk of Rain 2 → Steam → Boyces Coop 071**. Use the exact name on the installer’s completion screen if there is a number at the end.
+4. Check that **Installed** shows **7** and **BoycesMod v0.7.1**. Click **Start modded**, then join the host through Steam.
 
-**Manual installation** also works. With BepInEx installed, extract the ZIP’s `plugins` folder into the profile’s `BepInEx` folder. Check that the resulting file is `BepInEx/plugins/BoycesMod/BoycesMod.dll`. Start the game through that profile.
+The installer is unsigned. If you prefer to copy the files yourself, extract the [full profile ZIP](https://github.com/Lob3/Boyces-Mod/releases/download/v0.7.1/BoycesMod-0.7.1-FullProfile.zip) and copy the whole `Boyces Coop 071` folder into `%APPDATA%\r2modmanPlus-local\RiskOfRain2\profiles`. If you moved your r2modman data directory, use the profiles folder there. Keep profiles separate.
+
+## Update an existing profile
+
+If you already have all seven mods working, you can keep your profile and settings.
+
+1. Close the game and download [BoycesMod-0.7.1.zip](https://github.com/Lob3/Boyces-Mod/releases/download/v0.7.1/BoycesMod-0.7.1.zip). Leave it zipped.
+2. In your current r2modman profile, go to **Settings → Profile → Import local mod → Select file**. Choose that ZIP.
+3. Keep the same name and author as your existing entry (normally **BoycesMod** by **Unknown**). Check the version is **0.7.1** and click **Import local mod**.
+4. Check **Installed** for a single enabled copy of **BoycesMod v0.7.1** alongside the six support packages. Choose **Start modded**.
 
 ## Multiplayer
 
-Every player, including the host, needs the same game version and **Boyce’s Mod 0.7.0**. Start with identical mod profiles on all PCs. The host opens a multiplayer lobby and invites the other players. Check that everyone sees all five survivors before starting.
+Every player, including the host, needs the same game version and **Boyce’s Mod 0.7.1**. The host opens a multiplayer lobby and invites the other players. Check that everyone sees all five survivors before starting.
 
 - **Dragon Ascent** takes over only the caster’s camera. Teammates and spectators can still watch Rayquaza in the world.
 - **Mega Evolution** plays for everyone. It takes priority over a personal cutscene.
-- **Battle Bond** shows the caster the shuriken forming on Greninja’s back.
+- **Battle Bond** takes everyone’s camera for the first transformation on each stage. Everyone gets protection during the 3.6-second scene. Later transformations on that stage only take over cameras following the caster.
+- Remote movement animations for all five survivors now follow their synced positions, including strafing, jumping and flight.
 
 The mod checks its version when connecting. This release has passed simulated tests. A live session between two PCs is still unverified.
 
@@ -128,7 +138,7 @@ The game stores the level as a floating-point number and a whole number. The cou
 
 ## Test status
 
-Automated checks use simulated movement, attacks and targeting. They cover transformation timing, clone behaviour, shuriken pickup and damage, flight, cameras and difficulty scaling. Live stage and multiplayer testing are still needed for 0.7.0.
+Automated checks use simulated movement, attacks and targeting. They cover transformation timing, clone behaviour, shuriken pickup and damage, flight, cameras and difficulty scaling. Live stage and multiplayer testing are still needed for 0.7.1.
 
 All five use a standard survivor collision capsule and hurtboxes. Wings, long tails and tendrils are cosmetic. Items retain their effects, but cosmetic attachments are hidden. Visual effects for very large crowds are capped independently of the enemy list.
 
